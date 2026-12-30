@@ -54,7 +54,7 @@ const OLD={'🫅':'👑','🧌':'👹','🪵':'🌳','🪨':'🗿','🪚':'🏠'
 if(!LOW&&typeof Image!='undefined')for(const k in IMG){const im=new Image;im.onload=()=>{clearTimeout(root.t);root.t=setTimeout(()=>paint(),50)};im.src=IMG[k];PIC[k]=im}
 const pic=(k,e)=>PIC[k]?`<img src="${IMG[k]}" alt="">`:em(e);
 function art(k,e,px,py,s){const im=PIC[k];if(!im||!im.naturalWidth)return txt(e,px,py,s);const z=s*1.18/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*z,h=im.naturalHeight*z;x.drawImage(im,px-w/2,py-h/2,w,h)}
-const akey=o=>o.k=='pile'?'':o.k=='mine'?'b_'+o.r:o.a?'u_'+(o.k=='rider'?'knight':Object.keys(o.a)[0]):'b_'+o.k;
+const akey=o=>o.k=='city'?'b_'+CT[o.t][1]:o.k=='pile'?'':o.k=='mine'?'b_'+o.r:o.a?'u_'+(o.k=='rider'?'knight':Object.keys(o.a)[0]):'b_'+o.k;
 const $=i=>document.getElementById(i),x=$('c').getContext('2d'),S=96,W=50,H=40;
 // 名稱,圖示,生命,傷害,攻,防,速,射程,價格,週增
 const U={
@@ -83,7 +83,7 @@ const say=t=>$('msg').textContent=t,dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.
 function reset(){
  F=null;cast=null;town=0;
  G={day:1,level:1,mp:20,x:2,y:38,res:{g:2500,w:10,o:8,c:2},army:{guard:20,bow:10},pool:{guard:12,bow:9,griff:6,monk:4,angel:1},
- built:{guard:1,tavern:1},didBuild:0,xp:0,lv:1,atk:1,def:1,pow:2,know:2,mana:20,spells:['bolt','heal','haste'],seen:new Set,name:'蕭雲',face:'🤴',others:[],hired:0,obj:[],over:0};
+ built:{guard:1,tavern:1},tl:1,didBuild:0,xp:0,lv:1,atk:1,def:1,pow:2,know:2,mana:20,spells:['bolt','heal','haste'],seen:new Set,name:'蕭雲',face:'🤴',others:[],hired:0,obj:[],over:0};
  gen();say('點地圖沿路移動。擊敗每重天東北方的魔塔即可渡劫晉升。');draw();
 }
 function gen(){
@@ -100,6 +100,7 @@ function gen(){
  const free=open.filter(c=>!used.has(c+''));
  const put=(n,kind,f)=>{for(let i=0;i<n&&free.length;i++){const [a,b]=free.splice(rnd(free.length),1)[0];add(a,b,kind,f(i,a,b))}};
  for(const [a,b,res] of [[6,35,'w'],[4,32,'o']]){const i=free.findIndex(c=>c[0]==a&&c[1]==b);if(i>=0){free.splice(i,1);add(a,b,'mine',{r:res,own:0})}}
+ addCities(open,used,['萬寶仙城', '鎮岳城', '百獸山城', '天機城', '靈礦城', '九霄聖城']);for(let i=free.length;i--;)if(used.has(free[i]+''))free.splice(i,1);
  put(28,'mine',i=>({r:'gwoc'[i%4],own:0}));put(70,'pile',()=>({r:'gwoc'[rnd(4)]}));put(30,'chest',()=>({}));
  put(9,'art',i=>[{n:'斬妖劍（攻擊 +3）',s:'atk'},{n:'玄龜甲（防禦 +3）',s:'def'},{n:'聚靈珠（神通 +3）',s:'pow'}][i%3]);
  put(8,'stable',()=>({}));put(8,'well',()=>({}));put(12,'shrine',()=>({}));
@@ -114,7 +115,7 @@ function look(){for(let i=G.x-5;i<=G.x+5;i++)for(let j=G.y-5;j<=G.y+5;j++)if(i>=
 function txt(t,px,py,s,c='#fff'){x.font=s+'px serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle=c;x.fillText(em(t),px,py)}
 let lay={};
 const cam=()=>{const w=lay.cw/96,h=lay.ch/96,f=(p,v,m)=>Math.max(0,Math.min(m-v,p+.5-v/2));return{x:f(G.x,w,W),y:f(G.y,h,H)}};
-const icon=o=>({town:'🏰',boss:'🏯',rider:'🏇',pile:{g:'💰',w:'🪵',o:'🪨',c:'💎'}[o.r],mine:{g:'🏦',w:'🪚',o:'⛏️',c:'🔮'}[o.r],chest:'🎁',art:'🗡️',stable:'🐎',well:'⛲',shrine:'⛩️'}[o.k]||U[Object.keys(o.a)[0]][1]);
+const icon=o=>o.k=='city'?'🏙️':({town:'🏰',boss:'🏯',rider:'🏇',pile:{g:'💰',w:'🪵',o:'🪨',c:'💎'}[o.r],mine:{g:'🏦',w:'🪚',o:'⛏️',c:'🔮'}[o.r],chest:'🎁',art:'🗡️',stable:'🐎',well:'⛲',shrine:'⛩️'}[o.k]||U[Object.keys(o.a)[0]][1]);
 function draw(){ui();paint()}
 function paint(){
  const b=box(),c=$('c');let cw,ch,ox=0,oy=0;
@@ -132,7 +133,7 @@ function paint(){
   x.fillStyle=t=='W'?'#2d5d86':(a+d)%2?'#43683f':'#4a7145';x.fillRect(px,py,S+1,S+1);
   if(t=='T')art('b_T','🎋',px+48,py+48,84);if(t=='M')art('b_M','⛰️',px+48,py+48,84);
   const o=G.obj.find(o=>o.x==a&&o.y==d);
-  if(o){art(akey(o),icon(o),px+48,py+48,o.k=='town'||o.k=='boss'?90:76);if(o.own)txt('🚩',px+76,py+20,30)}
+  if(o){art(akey(o),icon(o),px+48,py+48,o.k=='town'||o.k=='boss'?90:76);if(o.own)txt('🚩',px+76,py+20,30);if(o.k=='city')txt(o.n,px+48,py+86,22,'#ffe08a')}
   if(G.x==a&&G.y==d){x.fillStyle='#2f6690cc';x.beginPath();x.arc(px+48,py+48,46,0,7);x.fill();art('h_'+G.name,G.face,px+48,py+48,84)}
   G.others.forEach(h=>{if(h.x==a&&h.y==d&&!(G.x==a&&G.y==d))art('h_'+h.name,h.face,px+48,py+48,70)});
  }
@@ -156,17 +157,18 @@ function drawFight(){
 }
 const list=()=>[['guard','演武場',{}],...B_,['tavern','招賢坊',{}]];
 function drawTown(){
+ if(town!==1)return drawCity();
  x.fillStyle='#7fa7c9';x.fillRect(-lay.ox,-lay.oy,lay.cw,lay.oy+120);
  art('b_town','🏰',370,62,90);txt('青雲宗',120,60,44,'#14202b');
  list().forEach(([k,n],i)=>{const p=spot(i),on=G.built[k];
   x.fillStyle=on?'#6e5535':'#0008';x.fillRect(p.x,p.y,220,148);
   x.globalAlpha=on?1:.35;{const e={guard:'🛖',hall:'🏛️',bow:'🎯',griff:'🗼',mage:'🔮',monk:'⛪',angel:'🕍',tavern:'🍺'}[k];art('b_'+k,e,p.x+110,p.y+50,88)};x.globalAlpha=1;
   txt(n.split('（')[0],p.x+110,p.y+108,24);
-  txt(on?(G.pool[k]!=null?`可招募 ${U[k][0]} ${G.pool[k]}`:(k=='tavern'?'招募道友 2500 靈石':'已建成')):'尚未建造',p.x+110,p.y+134,19,'#ffe08a')});
+  txt(on?(G.pool[k]!=null?`可招募 ${U[k][0]} ${Math.floor(G.pool[k])}`:(k=='tavern'?'招募道友 2500 靈石':'已建成')):'尚未建造',p.x+110,p.y+134,19,'#ffe08a')});
 }
 function recruit(k){
  if(!near())return say('修士要在宗門旁才能招募。');
- const n=Math.min(G.pool[k],Math.floor(G.res.g/U[k][8]));
+ const n=Math.min(Math.floor(G.pool[k]),Math.floor(G.res.g/U[k][8]));
  if(!n)return say('沒有可招募的兵力或靈石不足。');
  G.res.g-=n*U[k][8];G.pool[k]-=n;G.army[k]=(G.army[k]||0)+n;say(`招募了 ${n} 名${U[k][0]}。`);draw();
 }
@@ -190,13 +192,15 @@ function ui(){
   G.spells.forEach(s=>btn(`${SP[s][0]}（${SP[s][1]}）`,()=>{cast=s;say(`選擇${SP[s][0]}的目標。`)},F.cast||G.mana<SP[s][1]));
   return;
  }
+ if(town&&town!==1)return cityUI();
+ if(town===1)upHome();
  if(!town){
   btn('進入宗門',openTown);if(G.others.length)btn('切換道友',()=>swap());btn('結束回合',endDay);btn('重新開始',reset);return;
  }
  btn(`招募道友（2500）`,hire,G.hired>=NEW.length||G.res.g<2500);
  btn('返回地圖',()=>{town=0;say('回到冒險地圖。');draw()});
  B_.forEach(q=>{if(!G.built[q[0]])btn(`建造${q[1]}：${cost(q[2])}`,()=>build(q),G.didBuild||!can(q[2]))});
- for(const k in G.pool)if(G.built[k])btn(`招募${U[k][0]}（單價 ${U[k][8]}）`,()=>recruit(k),!near()||!G.pool[k]||G.res.g<U[k][8]);
+ for(const k in G.pool)if(G.built[k])btn(`招募${U[k][0]}（單價 ${U[k][8]}）`,()=>recruit(k),!near()||G.pool[k]<1||G.res.g<U[k][8]);
 }
 function openTown(){town=1;if(near())G.mana=G.know*10;say(near()?'修士在城中，可建造與招募。':'遠端檢視：可建造；招募需修士在宗門旁。');draw()}
 function path(to){
@@ -214,6 +218,7 @@ function gain(v){G.xp+=v;while(G.xp>=G.lv*600){G.xp-=G.lv*600;G.lv++;const s=['a
 const drop=o=>G.obj.splice(G.obj.indexOf(o),1);
 function visit(o){
  if(o.a)return fight(o);
+ if(o.k=='city')return;
  if(o.k=='town'){G.mana=G.know*10;return say('回到宗門，靈力回滿。')}
  if(o.k=='mine'){o.own=1;say(`佔領成功！按「結束回合」後，每天 ${RN[o.r]} +${o.r=='g'?1000:2}。`)}
  if(o.k=='pile'){const v=o.r=='g'?800:5;G.res[o.r]+=v;drop(o);say(`取得 ${v} ${RN[o.r]}。`)}
@@ -223,12 +228,54 @@ function visit(o){
  if(o.k=='well'){G.mana=G.know*10;say('靈力回滿。')}
  if(o.k=='shrine'){drop(o);G.know+=2;say('參拜神龕，悟性 +2。')}
 }
-function income(){const t={g:G.built.hall?1000:500,w:0,o:0,c:0};G.obj.forEach(o=>{if(o.own)t[o.r]+=o.r=='g'?1000:2});return t}
+// 城市系統
+const CT=[['商業','tavern',['guard'],{g:1000}],['軍事','guard',['guard','bow'],{g:300}],['獸欄','griff',['griff'],{g:300}],['學術','mage',['monk'],{g:300}],['資源','hall',['bow'],{w:2,o:2,c:2}],['聖域','angel',['angel'],{g:500}]];
+const grow=(pool,k,lv)=>{pool[k]=Math.min((pool[k]||0)+U[k][9]*lv/5,Math.max(pool[k]||0,U[k][9]*(lv+1)))};
+const cities=()=>G.obj.filter(o=>o.k=='city'&&o.own);
+function openCity(c){town=c;say(dist(G,c)<=1?'修士在城中，可招募與升級。':'遠端檢視：招募需修士在城旁。');draw()}
+function upHome(){const c={g:2000*G.tl,w:5*G.tl,o:5*G.tl};btn(G.tl<5?`主城升至 ${G.tl+1} 級：${cost(c)}`:'主城已滿級',()=>{pay(c);G.tl++;say('主城升級：收入與每日補兵提高。');draw()},G.tl>=5||!can(c))}
+function cityUI(){
+ const c=town,up={g:1500*c.lv,w:4*c.lv,o:4*c.lv};
+ btn('返回地圖',()=>{town=0;draw()});
+ btn(c.lv<4?`城市升至 ${c.lv+1} 級：${cost(up)}`:'城市已滿級',()=>{pay(up);c.lv++;say('城市升級完成。');draw()},c.lv>=4||!can(up));
+ CT[c.t][2].forEach(k=>{const n=Math.min(Math.floor(c.pool[k]),Math.floor(G.res.g/U[k][8]));
+  btn(`招募${U[k][0]} ×${n}（單價 ${U[k][8]}）`,()=>{G.res.g-=n*U[k][8];c.pool[k]-=n;G.army[k]=(G.army[k]||0)+n;say(`招募了 ${n} 名${U[k][0]}。`);draw()},!n||dist(G,c)>1)});
+}
+function drawCity(){
+ const c=town,t=CT[c.t],mid=(wide()?960:480)/2,h=wide()?560:768;
+ x.fillStyle='#10161dcc';x.fillRect(0,0,mid*2,h);
+ txt(c.n,mid,50,44,'#ffe08a');txt(`${t[0]}城市　${c.lv} 級`,mid,100,26);
+ art('b_'+t[1],'🏙️',mid,250,230);
+ txt('每日收入：'+Object.entries(t[3]).map(([k,v])=>RN[k]+' +'+v*c.lv).join('　'),mid,420,24);
+ t[2].forEach((k,i)=>txt(`可招募 ${U[k][0]}：${Math.floor(c.pool[k])}`,mid,465+i*36,24));
+}
+function newDay(){
+ for(const k in G.pool)grow(G.pool,k,G.tl);
+ cities().forEach(c=>CT[c.t][2].forEach(k=>grow(c.pool,k,c.lv)));
+ if(G.day%10)return '';
+ const weak=cities().filter(c=>c.lv<2&&![G,...G.others].some(h=>dist(h,c)<=6));
+ if(!weak.length)return '';
+ const c=weak[rnd(weak.length)];c.own=0;c.a={wolf:10*G.level,bone:10*G.level};return `　警報：${c.n}被敵軍奪回！`;
+}
+function addCities(open,used,names){
+ const k=1+(G.level-1)*.5,home={x:2,y:37};
+ let free=open.filter(c=>!used.has(c+''));
+ names.forEach((n,i)=>{
+  const far=i==0?[5,9]:[8+i*4,14+i*6];
+  let pick=free.filter(([a,b])=>{const d=dist({x:a,y:b},home);return d>=far[0]&&d<=far[1]});
+  if(!pick.length)pick=free;
+  const [a,b]=pick[rnd(pick.length)],t=i,unit=['wolf','bone','wolf','ogre','bone','wyv'][i],num=[10,25,30,8,45,14][i];
+  used.add(a+','+b);free=free.filter(c=>Math.max(Math.abs(c[0]-a),Math.abs(c[1]-b))>3);
+  const pool={};CT[t][2].forEach(u=>pool[u]=U[u][9]);
+  G.obj.push({x:a,y:b,k:'city',t,n,lv:1,own:0,pool,a:{[unit]:Math.ceil(num*k)}});
+ });
+}
+function income(){const t={g:G.built.hall?1000:500,w:0,o:0,c:0};G.obj.forEach(o=>{if(o.own&&o.r)t[o.r]+=o.r=='g'?1000:2;if(o.own&&o.k=='city')for(const k in CT[o.t][3])t[k]+=CT[o.t][3][k]*o.lv});t.g+=(G.tl-1)*500;return t}
 function endDay(){
  G.day++;G.mp=20;G.others.forEach(h=>{h.mp=20;h.mana=Math.min(h.know*10,h.mana+2)});G.didBuild=0;const inc=income();for(const k in inc)G.res[k]+=inc[k];
  G.mana=Math.min(G.know*10,G.mana+2);
- if(G.day%7==1)for(const k in G.pool)G.pool[k]+=U[k][9];
- say('新的一天，收入：'+Object.entries(inc).filter(e=>e[1]).map(([k,v])=>RN[k]+' +'+v).join('、'));
+ const news=newDay();
+ say('新的一天，收入：'+Object.entries(inc).filter(e=>e[1]).map(([k,v])=>RN[k]+' +'+v).join('、')+news);
  const r=G.obj.find(o=>o.k=='rider');
  if(r&&G.day>7){
   const n={x:r.x+Math.sign(G.x-r.x),y:r.y+Math.sign(G.y-r.y)};
@@ -285,7 +332,7 @@ function finish(win){
  const o=F.o,u=F.u;F=null;cast=null;G.army={};
  u.forEach(v=>{if(v.me&&v.n>0)G.army[v.k]=v.n});
  if(!win){if(G.others.length){const n=G.name;Object.assign(G,G.others.shift());say(`${n}全軍覆沒，改由${G.name}指揮。`)}else{G.over=1;say('全軍覆沒。')}}
- else{drop(o);G.x=o.x;G.y=o.y;look();say('戰鬥勝利！');gain(Object.entries(o.a).reduce((t,[k,n])=>t+(n*U[k][2]/2|0),0));if(o.k=='boss'){const n=G.level;nextLevel();say(`第 ${n} 重天劫已渡！進入第 ${G.level} 重天，部隊與資源保留。`)}}
+ else{const cty=o.k=='city';if(!cty){drop(o);G.x=o.x;G.y=o.y}look();say('戰鬥勝利！');gain(Object.entries(o.a).reduce((t,[k,n])=>t+(n*U[k][2]/2|0),0));if(cty){o.own=1;delete o.a;say('攻佔成功：'+o.n+'！點城市即可招募與升級。')}if(o.k=='boss'){const n=G.level;nextLevel();say(`第 ${n} 重天劫已渡！進入第 ${G.level} 重天，部隊與資源保留。`)}}
  draw();
 }
 $('c').onclick=e=>{
@@ -310,9 +357,10 @@ $('c').onclick=e=>{
   return;
  }
  const mx=(e.clientX-r.left)/r.width*lay.cw,my=(e.clientY-r.top)/r.height*lay.ch;
- if(town){const px=mx-lay.ox,py=my-lay.oy,i=list().findIndex((q,i)=>{const s=spot(i);return px>=s.x&&px<s.x+220&&py>=s.y&&py<s.y+148});if(i<0)return;const q=list()[i];if(!G.built[q[0]])return build(q);if(q[0]=='tavern')hire();else if(G.pool[q[0]]!=null)recruit(q[0]);return}
+ if(town){if(town!==1)return;const px=mx-lay.ox,py=my-lay.oy,i=list().findIndex((q,i)=>{const s=spot(i);return px>=s.x&&px<s.x+220&&py>=s.y&&py<s.y+148});if(i<0)return;const q=list()[i];if(!G.built[q[0]])return build(q);if(q[0]=='tavern')hire();else if(G.pool[q[0]]!=null)recruit(q[0]);return}
  const c=cam(),to={x:mx/S+c.x|0,y:my/S+c.y|0};
  const hi=G.others.findIndex(h=>h.x==to.x&&h.y==to.y);if(hi>=0&&!(G.x==to.x&&G.y==to.y))return swap(hi);
+ const ct=G.obj.find(o=>o.k=='city'&&o.own&&o.x==to.x&&o.y==to.y);if(ct)return openCity(ct);
  if(to.x==2&&to.y==37)return openTown();
  const route=path(to);
  if(!route)return say('那裡走不過去，或路被擋住了。');
@@ -331,7 +379,7 @@ function unpack(text){
  const heroes=[g,...g.others],faces=Object.fromEntries([['蕭雲','🤴'],...NEW]);
  for(const h of heroes){if(!faces[h.name]||!Object.keys(h.army).every(k=>U[k]))throw 0;h.face=faces[h.name]}
  if(!Array.isArray(g.obj)||!g.map||g.map.length!=H||!Array.isArray(g.seen)||!g.res||!g.pool)throw 0;
- G={...g,seen:new Set(g.seen)};F=null;cast=null;town=0;draw();
+ G={...g,seen:new Set(g.seen)};G.tl=G.tl||1;F=null;cast=null;town=0;draw();
 }
 $('exp').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));
